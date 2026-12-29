@@ -1,0 +1,24 @@
+# Lean Python dependencies for Vercel Serverless deployment of CyberShield FastAPI backend.
+# (Full Docker dependencies including Celery, YARA, and Tesseract OCR remain in backend/requirements.txt.)
+fastapi==0.170.1
+python-multipart==0.0.37
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.11
+pydantic==2.14.4
+pydantic-settings==2.16.4
+email-validator==2.4.0
+redis>=6,<9
+argon2-cffi==25.1.0
+pyjwt[crypto]==2.15.1
+cryptography==51.0.1
+pyotp==2.12.5
+httpx==0.29.0
+idna==3.22
+tldextract>=5.3,<6
+regex
+minio==7.2.20
+prometheus-client==0.27.0
+google-auth==2.63.7
+requests
+anthropic==2.25.0

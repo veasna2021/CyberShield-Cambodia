@@ -1,0 +1,26 @@
+# docker compose -f docker-compose.test.yml run --rm --build tests
+name: cybershield-test
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: {POSTGRES_USER: test, POSTGRES_PASSWORD: test, POSTGRES_DB: test}
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U test"], interval: 2s, retries: 30}
+  redis:
+    image: redis:8-alpine
+  tests:
+    build: {context: ., dockerfile: backend/Dockerfile, target: test}
+    environment:
+      ENVIRONMENT: testing
+      DATABASE_URL: postgresql+psycopg://test:test@postgres:5432/test
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_URL: redis://redis:6379/2
+      JWT_SECRET: test-only-jwt-secret-test-only-jwt-secret
+      HASH_PEPPER: test-only-hash-pepper-test-only-hash-pepper
+      DATA_ENCRYPTION_KEY: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+      RDAP_ENABLED: "false"
+      CLAMAV_HOST: 127.0.0.1
+    volumes: ["./backend/app:/srv/app", "./backend/migrations:/srv/migrations", "./shared:/srv/shared:ro"]
+    command: ["pytest"]
+    depends_on: {postgres: {condition: service_healthy}, redis: {condition: service_started}}

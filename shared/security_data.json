@@ -1,0 +1,224 @@
+{
+  "version": "2026.12.1",
+  "language_review": "Khmer text drafted by the development team; native-speaker editorial review required before public release.",
+  "rules": [
+    {
+      "code": "otp_request", "category": "otp_theft", "weight": 70,
+      "groups": [[
+        "(send|give|share|tell|forward|provide|reply( with)?|submit|read)[^.!?\\n]{0,40}\\b(otp|one[- ]?time (pass ?code|password|code)|verification code|security code|[46][- ]digit code|login code)\\b",
+        "\\b(otp|verification code|login code)\\b[^.!?\\n]{0,30}(send|give|share|tell|forward) (it )?(to )?(us|me)",
+        "(ផ្ញើ|ប្រាប់|ផ្តល់|ផ្ដល់|ចែករំលែក|ឲ្យ|ឱ្យ)[^។\\n]{0,40}(otp|លេខកូដ|កូដ)"
+      ]],
+      "negation": "(never|do not|don't|dont|will not ask|won't ask|not ask|មិនត្រូវ|កុំ|ហាម|មិនដែល)[^.!?\\n។]{0,70}(otp|code|password|pin|កូដ|សម្ងាត់)",
+      "title": {"en": "Asks for an OTP or verification code", "km": "ស្នើសុំលេខកូដ OTP ឬលេខកូដផ្ទៀងផ្ទាត់"},
+      "detail": {"en": "No bank or company should ask you to send them a one-time code. Whoever has the code can enter your account.", "km": "គ្មានធនាគារ ឬក្រុមហ៊ុនណាគួរសុំឱ្យអ្នកផ្ញើលេខកូដ OTP ទេ។ អ្នកណាដែលមានលេខកូដនេះ អាចចូលគណនីរបស់អ្នកបាន។"}
+    },
+    {
+      "code": "credential_request", "category": "phishing", "weight": 65,
+      "groups": [[
+        "(send|give|share|tell|provide|confirm|verify|enter|update|submit)[^.!?\\n]{0,40}\\b(password|pin( code| number)?|cvv|card number|passcode|recovery (code|phrase)|seed phrase)\\b",
+        "(ផ្ញើ|ប្រាប់|ផ្តល់|ផ្ដល់|បញ្ចូល|បញ្ជាក់|ចែករំលែក|ឲ្យ|ឱ្យ)[^។\\n]{0,40}(លេខសម្ងាត់|ពាក្យសម្ងាត់|លេខកាត|pin)"
+      ]],
+      "negation": "(never|do not|don't|dont|will not ask|won't ask|not ask|មិនត្រូវ|កុំ|ហាម|មិនដែល)[^.!?\\n។]{0,70}(otp|code|password|pin|cvv|កូដ|សម្ងាត់)",
+      "title": {"en": "Asks for a password, PIN or card details", "km": "ស្នើសុំពាក្យសម្ងាត់ លេខ PIN ឬព័ត៌មានកាត"},
+      "detail": {"en": "Genuine organizations do not ask for passwords or PINs by message.", "km": "ស្ថាប័នពិតប្រាកដមិនសុំពាក្យសម្ងាត់ ឬលេខ PIN តាមសារទេ។"}
+    },
+    {
+      "code": "bank_impersonation", "category": "bank_impersonation", "weight": 45,
+      "groups": [
+        ["\\b(aba|acleda|wing|canadia|bakong|sathapana|prince bank|ftb|phillip bank|truemoney|bank)\\b", "(ធនាគារ|អេស៊ីលីដា|វីង|បាគង|កាណាឌីយ៉ា|ស្ថាបនា)"],
+        ["(account|card|wallet|service)[^.!?\\n]{0,40}(suspend|lock|block|limit|restrict|expire|deactivat|clos)", "(suspend|lock|block|restrict|deactivat)\\w*[^.!?\\n]{0,30}(account|card|wallet)", "unusual (activity|login|transaction)", "(គណនី|កាត)[^។\\n]{0,40}(ផ្អាក|បិទ|ចាក់សោ|ប្លុក|រឹតត្បិត)", "(ផ្អាក|បិទ|ចាក់សោ|ប្លុក)[^។\\n]{0,25}(គណនី|កាត)"]
+      ],
+      "title": {"en": "Looks like a fake bank warning", "km": "មើលទៅដូចជាសារព្រមានធនាគារក្លែងក្លាយ"},
+      "detail": {"en": "Scammers pretend to be a bank and say your account is locked to make you panic.", "km": "ជនបោកប្រាស់ក្លែងខ្លួនជាធនាគារ ហើយនិយាយថាគណនីរបស់អ្នកត្រូវបានចាក់សោ ដើម្បីធ្វើឱ្យអ្នកភ័យ។"}
+    },
+    {
+      "code": "urgent_payment", "category": "financial_fraud", "weight": 42,
+      "groups": [
+        ["\\b(transfer|send|pay|deposit|wire)\\b[^.!?\\n]{0,45}(money|cash|fund|usd|riel|khr|fee|\\$ ?\\d|\\d+ ?(\\$|dollars?|usd))", "(ផ្ទេរ|វេរ|បង់|ផ្ញើ|ដាក់)[^។\\n]{0,30}(លុយ|ប្រាក់|ដុល្លារ|រៀល|\\$)"],
+        ["\\b(urgent(ly)?|immediately|right now|asap|within \\d+ ?(minutes?|hours?)|today only|before it is too late|emergency)\\b", "(បន្ទាន់|ភ្លាម|ឥឡូវនេះ|ក្នុងរយៈពេល ?[0-9០-៩]+ ?(នាទី|ម៉ោង))"]
+      ],
+      "title": {"en": "Pushes you to pay urgently", "km": "បង្ខំឱ្យអ្នកផ្ទេរប្រាក់ជាបន្ទាន់"},
+      "detail": {"en": "Rushing you is a trick to stop you from checking. Call the person on a number you already know.", "km": "ការបន្ទាន់គឺជាល្បិចមិនឱ្យអ្នកមានពេលពិនិត្យ។ សូមទូរសព្ទទៅបុគ្គលនោះតាមលេខដែលអ្នកស្គាល់រួចហើយ។"}
+    },
+    {
+      "code": "fake_prize", "category": "fake_prize", "weight": 50,
+      "groups": [[
+        "\\b(you('ve| have)? (won|been selected)|winner|lucky draw|claim your (prize|reward|gift)|congratulations[^.!?\\n]{0,60}(won|prize|reward|gift))\\b",
+        "(អបអរសាទរ[^។\\n]{0,60}(ឈ្នះ|រង្វាន់)|ត្រូវរង្វាន់|ឈ្នះរង្វាន់|ទទួលបានរង្វាន់|រង្វាន់ធំ)"
+      ]],
+      "title": {"en": "Promises a prize", "km": "សន្យាផ្តល់រង្វាន់"},
+      "detail": {"en": "You cannot win a contest you did not enter. Fake prizes are used to collect money or personal data.", "km": "អ្នកមិនអាចឈ្នះការប្រកួតដែលអ្នកមិនបានចូលរួមទេ។ រង្វាន់ក្លែងក្លាយត្រូវបានប្រើដើម្បីយកប្រាក់ ឬទិន្នន័យផ្ទាល់ខ្លួន។"}
+    },
+    {
+      "code": "fake_job", "category": "fake_job", "weight": 48,
+      "groups": [
+        ["\\b(job|hiring|part[- ]time|work from home|online work|recruit(ing|ment)?|vacancy)\\b", "(ការងារ|ជ្រើសរើសបុគ្គលិក|រកបុគ្គលិក|ធ្វើការនៅផ្ទះ|ការងារក្រៅម៉ោង)"],
+        ["(\\$ ?\\d+|\\d+ ?(\\$|usd|dollars?))[^.!?\\n]{0,20}(per|a|/|each) ?(day|hour|task)", "no experience", "(like|follow|subscribe)[^.!?\\n]{0,30}(earn|paid|money)", "(deposit|registration fee|training fee)", "(មិនត្រូវការបទពិសោធន៍|មិនចាំបាច់មានបទពិសោធន៍|ក្នុងមួយថ្ងៃ|ក្នុង១ថ្ងៃ|ថ្លៃចុះឈ្មោះ|បង់ប្រាក់កក់|ប្រាក់កក់)"]
+      ],
+      "title": {"en": "Suspicious job offer", "km": "ការផ្តល់ការងារគួរឱ្យសង្ស័យ"},
+      "detail": {"en": "High pay for easy work, or a fee before you start, is a common job scam and can lead to trafficking.", "km": "ប្រាក់ខ្ពស់សម្រាប់ការងារងាយ ឬការបង់ប្រាក់មុនចូលធ្វើការ ជាការបោកប្រាស់ដែលកើតមានញឹកញាប់ ហើយអាចនាំទៅដល់ការជួញដូរមនុស្ស។"}
+    },
+    {
+      "code": "fake_government", "category": "fake_government", "weight": 42,
+      "groups": [
+        ["\\b(ministry|police|court|tax department|immigration|customs|government)\\b", "(ក្រសួង|នគរបាល|ប៉ូលិស|តុលាការ|ពន្ធដារ|អន្តោប្រវេសន៍|គយ|រដ្ឋាភិបាល)"],
+        ["\\b(fine|arrest|warrant|penalty|lawsuit|legal action|refund|subsidy|allowance)\\b", "(ពិន័យ|ចាប់ខ្លួន|ដីកា|ប្តឹង|ប្ដឹង|សងប្រាក់វិញ|ប្រាក់ឧបត្ថម្ភ|ឧបត្ថម្ភធន)"]
+      ],
+      "title": {"en": "Possible fake government notice", "km": "អាចជាការជូនដំណឹងរដ្ឋាភិបាលក្លែងក្លាយ"},
+      "detail": {"en": "Check with the institution directly using its official website or office. Do not use the contact in the message.", "km": "សូមផ្ទៀងផ្ទាត់ដោយផ្ទាល់ជាមួយស្ថាប័ននោះ តាមគេហទំព័រ ឬការិយាល័យផ្លូវការ។ កុំប្រើលេខទំនាក់ទំនងនៅក្នុងសារ។"}
+    },
+    {
+      "code": "investment_scam", "category": "investment_scam", "weight": 55,
+      "groups": [
+        ["\\b(invest(ment|ing)?|trading|crypto|bitcoin|usdt|forex|stock)\\b", "(វិនិយោគ|គ្រីបតូ|ប៊ីតខញ|ជួញដូរ|ភាគហ៊ុន)"],
+        ["(guarantee|risk[- ]free|no risk|double your|\\d+ ?% ?(profit|return|per|a|daily|weekly)|daily (profit|return|income)|passive income)", "(ធានា|គ្មានហានិភ័យ|ចំណេញ[^។\\n]{0,20}(%|ភាគរយ|រាល់ថ្ងៃ|ប្រចាំថ្ងៃ)|[0-9០-៩]+ ?(%|ភាគរយ)|ចំណេញខ្ពស់|ប្រាក់ចំណូលប្រចាំថ្ងៃ)"]
+      ],
+      "title": {"en": "Unrealistic investment promise", "km": "ការសន្យាវិនិយោគមិនប្រាកដប្រជា"},
+      "detail": {"en": "Guaranteed or very high profit is a sign of an investment scam.", "km": "ប្រាក់ចំណេញដែលធានា ឬខ្ពស់ខុសធម្មតា ជាសញ្ញានៃការបោកប្រាស់វិនិយោគ។"}
+    },
+    {
+      "code": "install_app", "category": "malicious_app", "weight": 55,
+      "groups": [[
+        "(install|download|open)[^.!?\\n]{0,50}(\\.apk|\\bapk\\b|this app|the app(lication)? (below|here|from))",
+        "\\b(anydesk|teamviewer|rustdesk|quicksupport)\\b",
+        "[\\w-]+\\.apk\\b",
+        "(ដំឡើង|ទាញយក|តម្លើង)[^។\\n]{0,40}(apk|កម្មវិធី|អេប|app)"
+      ]],
+      "title": {"en": "Asks you to install an app", "km": "ស្នើឱ្យអ្នកដំឡើងកម្មវិធី"},
+      "detail": {"en": "Apps sent by message can take control of your phone and bank account. Use only Google Play or the App Store.", "km": "កម្មវិធីដែលផ្ញើតាមសារអាចគ្រប់គ្រងទូរសព្ទ និងគណនីធនាគាររបស់អ្នក។ សូមប្រើតែ Google Play ឬ App Store ប៉ុណ្ណោះ។"}
+    },
+    {
+      "code": "pressure", "category": "social_engineering", "weight": 20,
+      "groups": [[
+        "\\b(act now|urgent(ly)?|immediately|last (chance|warning)|final notice|expires? (today|soon)|within \\d+ ?(minutes?|hours?)|limited time)\\b",
+        "(បន្ទាន់|ជាបន្ទាន់|ភ្លាមៗ|ឱកាសចុងក្រោយ|ការព្រមានចុងក្រោយ|ផុតកំណត់ថ្ងៃនេះ)"
+      ]],
+      "title": {"en": "Creates pressure or fear", "km": "បង្កើតសម្ពាធ ឬការភ័យខ្លាច"},
+      "detail": {"en": "Scammers rush you so you do not think. Take your time.", "km": "ជនបោកប្រាស់ប្រញាប់ប្រញាល់អ្នក ដើម្បីកុំឱ្យអ្នកគិត។ សូមកុំប្រញាប់។"}
+    },
+    {
+      "code": "secrecy", "category": "social_engineering", "weight": 30,
+      "groups": [[
+        "(don't|do not|dont|never) tell (anyone|anybody|your (family|bank|friends?))",
+        "keep (this|it) (a )?secret",
+        "(កុំប្រាប់|ហាមប្រាប់)[^។\\n]{0,20}(អ្នកណា|គេ|គ្រួសារ|ធនាគារ|នរណា)",
+        "រក្សាជាការសម្ងាត់"
+      ]],
+      "title": {"en": "Asks you to keep it secret", "km": "ស្នើឱ្យអ្នករក្សាជាការសម្ងាត់"},
+      "detail": {"en": "Scammers want to keep you away from people who could warn you. Talk to someone you trust.", "km": "ជនបោកប្រាស់ចង់ឱ្យអ្នកនៅឆ្ងាយពីអ្នកដែលអាចព្រមានអ្នក។ សូមនិយាយជាមួយមនុស្សដែលអ្នកទុកចិត្ត។"}
+    },
+    {
+      "code": "relative_emergency", "category": "social_engineering", "weight": 38,
+      "groups": [
+        ["(this is my new (number|account)|lost my phone|changed my number|borrow (some )?money|lend me)", "(លេខថ្មី|គណនីថ្មី|បាត់ទូរសព្ទ|ខ្ចីលុយ|ខ្ចីប្រាក់|ជួយវេរលុយ)"],
+        ["(money|\\$|usd|transfer|hospital|accident|emergency)", "(លុយ|ប្រាក់|ពេទ្យ|គ្រោះថ្នាក់|បន្ទាន់|ដុល្លារ)"]
+      ],
+      "title": {"en": "Pretends to be someone you know", "km": "ក្លែងខ្លួនជាមនុស្សដែលអ្នកស្គាល់"},
+      "detail": {"en": "Accounts are often stolen and used to borrow money. Call the person before you send anything.", "km": "គណនីត្រូវបានលួចជាញឹកញាប់ ដើម្បីប្រើខ្ចីលុយ។ សូមទូរសព្ទទៅសាមីខ្លួនមុននឹងផ្ញើប្រាក់។"}
+    },
+    {
+      "code": "shopping_fraud", "category": "shopping_fraud", "weight": 32,
+      "groups": [
+        ["\\b(parcel|package|delivery|shipment|order|shop|discount|sale)\\b", "(កញ្ចប់|ឥវ៉ាន់|ដឹកជញ្ជូន|ទំនិញ|បញ្ចុះតម្លៃ|ការបញ្ជាទិញ)"],
+        ["(pay (first|before)|full payment|customs fee|delivery fee|redelivery|\\b[89]\\d ?% off)", "(បង់(ប្រាក់|លុយ)?មុន|ផ្ទេរ(ប្រាក់|លុយ)?មុន|ថ្លៃគយ|ថ្លៃដឹក|បញ្ចុះតម្លៃ ?[89][0-9] ?%)"]
+      ],
+      "title": {"en": "Shopping or delivery risk", "km": "ហានិភ័យទិញទំនិញ ឬដឹកជញ្ជូន"},
+      "detail": {"en": "Be careful with sellers who demand payment first or parcels you did not order.", "km": "សូមប្រយ័ត្នអ្នកលក់ដែលទាមទារប្រាក់មុន ឬកញ្ចប់ដែលអ្នកមិនបានបញ្ជាទិញ។"}
+    }
+  ],
+  "findings": {
+    "url_malicious_match": {"weight": 95, "title": {"en": "Known dangerous address", "km": "អាសយដ្ឋានគ្រោះថ្នាក់ដែលគេស្គាល់"}, "detail": {"en": "This address appears in a security threat list.", "km": "អាសយដ្ឋាននេះមាននៅក្នុងបញ្ជីគំរាមកំហែងសុវត្ថិភាព។"}},
+    "url_provider_flagged": {"weight": 85, "title": {"en": "Flagged by a security service", "km": "ត្រូវបានសម្គាល់ដោយសេវាសុវត្ថិភាព"}, "detail": {"en": "An outside security service reported this address as dangerous.", "km": "សេវាសុវត្ថិភាពខាងក្រៅបានរាយការណ៍ថាអាសយដ្ឋាននេះមានគ្រោះថ្នាក់។"}},
+    "url_brand_impersonation": {"weight": 65, "title": {"en": "Imitates a well-known name", "km": "ក្លែងបន្លំឈ្មោះល្បី"}, "detail": {"en": "The address uses a known brand name but is not that brand's listed website.", "km": "អាសយដ្ឋាននេះប្រើឈ្មោះម៉ាកល្បី ប៉ុន្តែមិនមែនជាគេហទំព័រដែលបានកត់ត្រារបស់ម៉ាកនោះទេ។"}},
+    "url_punycode": {"weight": 40, "title": {"en": "Uses look-alike letters", "km": "ប្រើអក្សរស្រដៀងគ្នា"}, "detail": {"en": "The name contains special characters that can imitate another website.", "km": "ឈ្មោះនេះមានតួអក្សរពិសេសដែលអាចក្លែងធ្វើជាគេហទំព័រផ្សេង។"}},
+    "url_ip_host": {"weight": 45, "title": {"en": "Uses numbers instead of a name", "km": "ប្រើលេខជំនួសឈ្មោះ"}, "detail": {"en": "Normal websites use a name, not an IP address.", "km": "គេហទំព័រធម្មតាប្រើឈ្មោះ មិនមែនអាសយដ្ឋាន IP ទេ។"}},
+    "url_userinfo": {"weight": 55, "title": {"en": "Hides the real address", "km": "លាក់អាសយដ្ឋានពិត"}, "detail": {"en": "Text before the @ sign is used to disguise where the link really goes.", "km": "អក្សរមុនសញ្ញា @ ត្រូវបានប្រើដើម្បីបិទបាំងទីតាំងពិតនៃតំណ។"}},
+    "url_shortener": {"weight": 28, "title": {"en": "Shortened link", "km": "តំណដែលបានបង្រួញ"}, "detail": {"en": "A short link hides the real destination.", "km": "តំណខ្លីលាក់គោលដៅពិតប្រាកដ។"}},
+    "url_suspicious_tld": {"weight": 18, "title": {"en": "Ending often used for scams", "km": "កន្ទុយឈ្មោះដែលប្រើញឹកញាប់ក្នុងការបោកប្រាស់"}, "detail": {"en": "This type of web address is cheap and often misused. That alone is not proof.", "km": "អាសយដ្ឋានប្រភេទនេះមានតម្លៃថោក ហើយត្រូវបានប្រើខុសជាញឹកញាប់។ នេះមិនមែនជាភស្តុតាងតែមួយមុខទេ។"}},
+    "url_http": {"weight": 15, "title": {"en": "Connection is not encrypted", "km": "ការតភ្ជាប់មិនបានអ៊ិនគ្រីប"}, "detail": {"en": "Do not type personal information on a page without HTTPS.", "km": "កុំបញ្ចូលព័ត៌មានផ្ទាល់ខ្លួនលើទំព័រដែលគ្មាន HTTPS។"}},
+    "url_credential_words": {"weight": 22, "title": {"en": "Address asks you to log in or verify", "km": "អាសយដ្ឋានមានពាក្យឱ្យចូលគណនី ឬផ្ទៀងផ្ទាត់"}, "detail": {"en": "Words such as login, verify or bonus are common in phishing addresses.", "km": "ពាក្យដូចជា login, verify ឬ bonus ត្រូវបានប្រើញឹកញាប់ក្នុងអាសយដ្ឋានបោកប្រាស់។"}},
+    "url_deep_subdomain": {"weight": 20, "title": {"en": "Unusually long name", "km": "ឈ្មោះវែងខុសធម្មតា"}, "detail": {"en": "Many parts in the name can hide the real website.", "km": "ឈ្មោះដែលមានច្រើនផ្នែកអាចលាក់គេហទំព័រពិត។"}},
+    "url_heavy_encoding": {"weight": 20, "title": {"en": "Address is disguised with codes", "km": "អាសយដ្ឋានត្រូវបានបិទបាំងដោយកូដ"}, "detail": {"en": "Heavy use of % codes can hide the real content of a link.", "km": "ការប្រើកូដ % ច្រើនអាចលាក់ខ្លឹមសារពិតនៃតំណ។"}},
+    "url_apk_download": {"weight": 60, "title": {"en": "Downloads an Android app", "km": "ទាញយកកម្មវិធី Android"}, "detail": {"en": "Installing apps from links is dangerous. Use Google Play.", "km": "ការដំឡើងកម្មវិធីពីតំណមានគ្រោះថ្នាក់។ សូមប្រើ Google Play។"}},
+    "url_new_domain": {"weight": 35, "title": {"en": "Website is very new", "km": "គេហទំព័រថ្មីណាស់"}, "detail": {"en": "This name was registered in the last 30 days. Scam sites are usually new.", "km": "ឈ្មោះនេះត្រូវបានចុះបញ្ជីក្នុងរយៈពេល ៣០ ថ្ងៃចុងក្រោយ។ គេហទំព័របោកប្រាស់ភាគច្រើនថ្មី។"}},
+    "url_odd_port": {"weight": 18, "title": {"en": "Unusual connection port", "km": "ច្រកតភ្ជាប់ខុសធម្មតា"}, "detail": {"en": "Public websites rarely use this kind of address.", "km": "គេហទំព័រសាធារណៈកម្រប្រើអាសយដ្ឋានបែបនេះ។"}},
+    "url_dangerous_scheme": {"weight": 70, "title": {"en": "Not a normal web link", "km": "មិនមែនជាតំណគេហទំព័រធម្មតា"}, "detail": {"en": "This link tries to run code or start an app directly.", "km": "តំណនេះព្យាយាមដំណើរការកូដ ឬបើកកម្មវិធីដោយផ្ទាល់។"}},
+    "qr_crc_invalid": {"weight": 60, "title": {"en": "Payment QR is damaged or altered", "km": "QR ទូទាត់ខូច ឬត្រូវបានកែប្រែ"}, "detail": {"en": "The security checksum does not match. Do not pay with this QR.", "km": "លេខផ្ទៀងផ្ទាត់សុវត្ថិភាពមិនត្រូវគ្នា។ កុំទូទាត់តាម QR នេះ។"}},
+    "qr_format_invalid": {"weight": 50, "title": {"en": "Payment QR format is wrong", "km": "ទម្រង់ QR ទូទាត់មិនត្រឹមត្រូវ"}, "detail": {"en": "Required payment fields are missing or incorrect.", "km": "ព័ត៌មានទូទាត់ចាំបាច់ខ្វះ ឬមិនត្រឹមត្រូវ។"}},
+    "qr_expired": {"weight": 30, "title": {"en": "Payment QR has expired", "km": "QR ទូទាត់បានផុតកំណត់"}, "detail": {"en": "Ask for a new QR code.", "km": "សូមសុំ QR ថ្មី។"}},
+    "qr_payment_unverified": {"weight": 25, "title": {"en": "Check who receives the money", "km": "សូមពិនិត្យអ្នកទទួលប្រាក់"}, "detail": {"en": "The format is correct, but this does not prove the merchant is genuine. Compare the name in your official banking app before paying.", "km": "ទម្រង់ត្រឹមត្រូវ ប៉ុន្តែនេះមិនបញ្ជាក់ថាអាជីវករជាមនុស្សពិតទេ។ សូមផ្ទៀងផ្ទាត់ឈ្មោះក្នុងកម្មវិធីធនាគារផ្លូវការមុនទូទាត់។"}},
+    "qr_app_link": {"weight": 45, "title": {"en": "QR opens an app", "km": "QR បើកកម្មវិធី"}, "detail": {"en": "This QR tries to open or install an app. It can be used to take over chat accounts.", "km": "QR នេះព្យាយាមបើក ឬដំឡើងកម្មវិធី។ វាអាចត្រូវបានប្រើដើម្បីលួចគណនីជជែក។"}},
+    "qr_login_token": {"weight": 85, "title": {"en": "QR can log someone into your account", "km": "QR អាចឱ្យអ្នកដទៃចូលគណនីរបស់អ្នក"}, "detail": {"en": "This is an account login QR. If you approve it, a stranger may read your messages.", "km": "នេះជា QR សម្រាប់ចូលគណនី។ បើអ្នកយល់ព្រម អ្នកដទៃអាចអានសាររបស់អ្នក។"}},
+    "file_malware_av": {"weight": 98, "title": {"en": "Virus found", "km": "រកឃើញមេរោគ"}, "detail": {"en": "The antivirus engine identified this file as malicious.", "km": "កម្មវិធីកម្ចាត់មេរោគបានកំណត់ថាឯកសារនេះមានគ្រោះថ្នាក់។"}},
+    "file_known_bad_hash": {"weight": 97, "title": {"en": "Known dangerous file", "km": "ឯកសារគ្រោះថ្នាក់ដែលគេស្គាល់"}, "detail": {"en": "The file fingerprint matches a threat list.", "km": "ស្នាមម្រាមដៃឯកសារត្រូវគ្នានឹងបញ្ជីគំរាមកំហែង។"}},
+    "file_yara": {"weight": 55, "title": {"en": "Suspicious content pattern", "km": "លំនាំខ្លឹមសារគួរឱ្យសង្ស័យ"}, "detail": {"en": "The file contains patterns often seen in harmful files.", "km": "ឯកសារនេះមានលំនាំដែលឃើញញឹកញាប់ក្នុងឯកសារគ្រោះថ្នាក់។"}},
+    "file_type_mismatch": {"weight": 55, "title": {"en": "File is not what it claims to be", "km": "ឯកសារមិនដូចឈ្មោះរបស់វា"}, "detail": {"en": "The file name ending does not match the real file type.", "km": "កន្ទុយឈ្មោះឯកសារមិនត្រូវនឹងប្រភេទពិតរបស់វា។"}},
+    "file_double_extension": {"weight": 55, "title": {"en": "Disguised file name", "km": "ឈ្មោះឯកសារបន្លំ"}, "detail": {"en": "The name has two endings to look harmless.", "km": "ឈ្មោះមានកន្ទុយពីរ ដើម្បីឱ្យមើលទៅគ្មានគ្រោះថ្នាក់។"}},
+    "file_apk": {"weight": 45, "title": {"en": "Android app outside the store", "km": "កម្មវិធី Android ក្រៅហាងផ្លូវការ"}, "detail": {"en": "Apps shared as files are a common way to steal bank accounts. Do not install it.", "km": "កម្មវិធីដែលចែករំលែកជាឯកសារ ជាវិធីលួចគណនីធនាគារដែលកើតមានញឹកញាប់។ កុំដំឡើងវា។"}},
+    "file_apk_permissions": {"weight": 60, "title": {"en": "App requests dangerous access", "km": "កម្មវិធីសុំសិទ្ធិគ្រោះថ្នាក់"}, "detail": {"en": "It asks to read SMS, control the screen or manage the device. Banking malware needs these.", "km": "វាសុំអានសារ SMS គ្រប់គ្រងអេក្រង់ ឬគ្រប់គ្រងឧបករណ៍។ មេរោគលួចធនាគារត្រូវការសិទ្ធិទាំងនេះ។"}},
+    "file_executable": {"weight": 45, "title": {"en": "This file is a program", "km": "ឯកសារនេះជាកម្មវិធី"}, "detail": {"en": "Programs or scripts from strangers can harm your device.", "km": "កម្មវិធី ឬស្គ្រីបពីអ្នកមិនស្គាល់អាចបង្កគ្រោះថ្នាក់ដល់ឧបករណ៍របស់អ្នក។"}},
+    "file_macro": {"weight": 45, "title": {"en": "Document contains macros", "km": "ឯកសារមានម៉ាក្រូ"}, "detail": {"en": "Macros can run code when you open the document.", "km": "ម៉ាក្រូអាចដំណើរការកូដនៅពេលអ្នកបើកឯកសារ។"}},
+    "file_pdf_active": {"weight": 35, "title": {"en": "PDF contains active content", "km": "PDF មានខ្លឹមសារសកម្ម"}, "detail": {"en": "The PDF can run actions or scripts.", "km": "PDF នេះអាចដំណើរការសកម្មភាព ឬស្គ្រីប។"}},
+    "file_archive_danger": {"weight": 45, "title": {"en": "Archive hides a program", "km": "ឯកសារបង្រួមលាក់កម្មវិធី"}, "detail": {"en": "The archive contains a program or script.", "km": "ឯកសារបង្រួមនេះមានកម្មវិធី ឬស្គ្រីប។"}},
+    "file_archive_encrypted": {"weight": 35, "title": {"en": "Archive is password protected", "km": "ឯកសារបង្រួមមានពាក្យសម្ងាត់"}, "detail": {"en": "A password can be used to hide malware from scanners.", "km": "ពាក្យសម្ងាត់អាចត្រូវបានប្រើដើម្បីលាក់មេរោគពីការស្កេន។"}},
+    "file_archive_bomb": {"weight": 65, "title": {"en": "Abnormal archive", "km": "ឯកសារបង្រួមមិនប្រក្រតី"}, "detail": {"en": "The archive expands to an unsafe size and was not fully opened.", "km": "ឯកសារនេះពង្រីកដល់ទំហំមិនមានសុវត្ថិភាព ហើយមិនត្រូវបានបើកពេញលេញទេ។"}},
+    "ai_suspicious": {"weight": 0, "title": {"en": "AI review found warning signs", "km": "ការពិនិត្យដោយ AI រកឃើញសញ្ញាព្រមាន"}, "detail": {"en": "", "km": ""}}
+  },
+  "recommendations": {
+    "critical": [
+      {"en": "Do not reply, click, pay or install anything.", "km": "កុំឆ្លើយតប ចុច ទូទាត់ ឬដំឡើងអ្វីទាំងអស់។"},
+      {"en": "Block the sender and keep a screenshot as evidence.", "km": "ប្លុកអ្នកផ្ញើ ហើយទុករូបថតអេក្រង់ជាភស្តុតាង។"},
+      {"en": "If you already shared a code or sent money, call your bank now using the number in its official app.", "km": "បើអ្នកបានផ្តល់លេខកូដ ឬផ្ទេរប្រាក់រួចហើយ សូមទូរសព្ទទៅធនាគារភ្លាម តាមលេខក្នុងកម្មវិធីផ្លូវការ។"}
+    ],
+    "high": [
+      {"en": "Do not click, pay or share personal information.", "km": "កុំចុច ទូទាត់ ឬចែករំលែកព័ត៌មានផ្ទាល់ខ្លួន។"},
+      {"en": "Contact the person or company yourself through a channel you already trust.", "km": "ទាក់ទងបុគ្គល ឬក្រុមហ៊ុនដោយខ្លួនឯង តាមមធ្យោបាយដែលអ្នកទុកចិត្តរួចហើយ។"}
+    ],
+    "suspicious": [
+      {"en": "Be careful. Check with someone you trust before doing anything.", "km": "សូមប្រយ័ត្ន។ សាកសួរមនុស្សដែលអ្នកទុកចិត្តមុនធ្វើអ្វីមួយ។"},
+      {"en": "Never share an OTP, PIN or password.", "km": "កុំចែករំលែក OTP លេខ PIN ឬពាក្យសម្ងាត់ជាដាច់ខាត។"}
+    ],
+    "low": [
+      {"en": "We found few warning signs, but this is not a guarantee. Stay alert.", "km": "យើងរកឃើញសញ្ញាព្រមានតិចតួច ប៉ុន្តែនេះមិនមែនជាការធានាទេ។ សូមប្រុងប្រយ័ត្ន។"}
+    ],
+    "unknown": [
+      {"en": "There is not enough information to judge. Treat it as untrusted.", "km": "មិនមានព័ត៌មានគ្រប់គ្រាន់ដើម្បីវាយតម្លៃទេ។ សូមកុំទុកចិត្ត។"},
+      {"en": "Verify through an official app, website or phone number.", "km": "សូមផ្ទៀងផ្ទាត់តាមកម្មវិធី គេហទំព័រ ឬលេខទូរសព្ទផ្លូវការ។"}
+    ]
+  },
+  "summaries": {
+    "critical": {"en": "Very dangerous. This has strong signs of a scam or attack.", "km": "គ្រោះថ្នាក់ខ្លាំង។ វាមានសញ្ញាច្បាស់នៃការបោកប្រាស់ ឬការវាយប្រហារ។"},
+    "high": {"en": "High risk. This is likely unsafe.", "km": "ហានិភ័យខ្ពស់។ វាទំនងជាមិនមានសុវត្ថិភាព។"},
+    "suspicious": {"en": "Suspicious. We found some warning signs.", "km": "គួរឱ្យសង្ស័យ។ យើងរកឃើញសញ្ញាព្រមានមួយចំនួន។"},
+    "low": {"en": "Few warning signs found. This does not guarantee safety.", "km": "រកឃើញសញ្ញាព្រមានតិចតួច។ នេះមិនធានាសុវត្ថិភាពទេ។"},
+    "unknown": {"en": "Not enough evidence to decide.", "km": "មិនមានភស្តុតាងគ្រប់គ្រាន់ដើម្បីសម្រេច។"}
+  },
+  "limitations": {
+    "offline": {"en": "Checked on your phone without internet. Threat lists were not used, so the result is limited.", "km": "ពិនិត្យលើទូរសព្ទដោយគ្មានអ៊ីនធឺណិត។ បញ្ជីគំរាមកំហែងមិនត្រូវបានប្រើទេ ដូច្នេះលទ្ធផលមានកម្រិត។"},
+    "heuristic": {"en": "The score is an automatic indicator, not proof.", "km": "ពិន្ទុជាសូចនាករស្វ័យប្រវត្តិ មិនមែនជាភស្តុតាងទេ។"}
+  },
+  "brands": [
+    {"name": "ABA Bank", "keywords": ["ababank", "abapay", "aba-bank"], "tokens": ["aba"], "domains": ["ababank.com", "abapay.com"]},
+    {"name": "ACLEDA Bank", "keywords": ["acleda"], "tokens": [], "domains": ["acledabank.com.kh"]},
+    {"name": "Wing Bank", "keywords": ["wingbank", "wing-bank", "wingmoney"], "tokens": ["wing"], "domains": ["wingbank.com.kh", "wingmoney.com"]},
+    {"name": "Canadia Bank", "keywords": ["canadiabank", "canadia-bank"], "tokens": ["canadia"], "domains": ["canadiabank.com.kh"]},
+    {"name": "Bakong / NBC", "keywords": ["bakong"], "tokens": ["khqr"], "domains": ["nbc.gov.kh"]},
+    {"name": "TrueMoney", "keywords": ["truemoney"], "tokens": [], "domains": ["truemoney.com.kh", "truemoney.com"]},
+    {"name": "Telegram", "keywords": ["telegram"], "tokens": [], "domains": ["telegram.org", "telegram.me", "t.me", "telegram.dog"]},
+    {"name": "Facebook", "keywords": ["facebook", "messenger"], "tokens": ["fb"], "domains": ["facebook.com", "fb.com", "messenger.com", "fb.me", "m.me", "meta.com", "fbcdn.net"]},
+    {"name": "WhatsApp", "keywords": ["whatsapp"], "tokens": [], "domains": ["whatsapp.com", "wa.me", "whatsapp.net"]},
+    {"name": "Google", "keywords": ["google"], "tokens": ["gmail"], "domains": ["google.com", "google.com.kh", "gmail.com", "goo.gl", "googleapis.com", "google.dev", "withgoogle.com"]},
+    {"name": "Apple", "keywords": ["icloud", "appleid"], "tokens": ["apple"], "domains": ["apple.com", "icloud.com"]},
+    {"name": "PayPal", "keywords": ["paypal"], "tokens": [], "domains": ["paypal.com", "paypal.me"]},
+    {"name": "Smart Axiata", "keywords": ["smartaxiata"], "tokens": [], "domains": ["smart.com.kh"]},
+    {"name": "Cellcard", "keywords": ["cellcard"], "tokens": [], "domains": ["cellcard.com.kh"]},
+    {"name": "Metfone", "keywords": ["metfone"], "tokens": [], "domains": ["metfone.com.kh"]}
+  ],
+  "shorteners": ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "v.gd", "ow.ly", "cutt.ly", "rebrand.ly", "shorturl.at", "s.id", "rb.gy", "t.ly", "tiny.cc", "buff.ly", "lnkd.in", "bl.ink", "shorte.st", "adf.ly", "soo.gd"],
+  "suspicious_tlds": ["top", "xyz", "icu", "cyou", "click", "buzz", "rest", "cam", "monster", "sbs", "cfd", "tk", "ml", "ga", "cf", "gq", "zip", "mov", "vip", "loan", "win", "bid", "work", "quest", "bond", "lol"],
+  "credential_words": ["login", "log-in", "signin", "sign-in", "verify", "verification", "secure", "account", "update", "bonus", "reward", "prize", "gift", "wallet", "otp", "unlock", "confirm"],
+  "login_qr_prefixes": ["tg://login", "tg:login", "https://wa.me/settings/linked_devices", "2@"],
+  "app_link_schemes": ["tg", "whatsapp", "fb", "fb-messenger", "market", "intent", "android-app", "itms-services", "itms-apps", "line", "weixin", "zalo"],
+  "multi_suffixes": ["com.kh", "gov.kh", "edu.kh", "org.kh", "net.kh", "per.kh", "mil.kh", "co.uk", "org.uk", "com.au", "co.jp", "com.sg", "com.my", "com.vn", "co.th", "com.cn", "com.hk", "com.tw", "co.kr", "co.in", "com.br", "co.id", "github.io", "pages.dev", "web.app", "firebaseapp.com", "vercel.app", "netlify.app", "blogspot.com", "herokuapp.com", "workers.dev", "weebly.com", "wixsite.com"]
+}

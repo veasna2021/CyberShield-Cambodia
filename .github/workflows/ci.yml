@@ -1,0 +1,124 @@
+# NOTE: GitHub Actions only discovers workflows at a git repository root.
+# Move or initialize `CyberShield Cambodia` as its own standalone git repository
+# before pushing to GitHub so `.github/workflows/ci.yml` executes automatically.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend Lint, Tests & Audit
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cybershield
+          POSTGRES_DB: cybershield_test
+          POSTGRES_PASSWORD: test-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install system OCR & Python dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-khm tesseract-ocr-eng
+          pip install -r backend/requirements.txt -r backend/requirements-dev.txt pip-audit
+      - name: Ruff lint
+        working-directory: backend
+        run: ruff check app
+      - name: Pytest
+        working-directory: backend
+        env:
+          ENVIRONMENT: test
+          DATABASE_URL: postgresql+psycopg://cybershield:test-password@127.0.0.1:5432/cybershield_test
+          REDIS_URL: redis://127.0.0.1:6379/0
+          CELERY_BROKER_URL: redis://127.0.0.1:6379/1
+          CELERY_RESULT_URL: redis://127.0.0.1:6379/2
+          JWT_SECRET: ci-test-jwt-secret-0123456789abcdef0123456789abcdef
+          HASH_PEPPER: ci-test-hash-pepper-0123456789abcdef0123456789abcdef
+          DATA_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+          S3_ENDPOINT: 127.0.0.1:8333
+          S3_ACCESS_KEY: test
+          S3_SECRET_KEY: test
+          PUBLIC_BASE_URL: http://localhost:18080
+        run: pytest
+      - name: Dependency audit (pip-audit)
+        run: pip-audit -r backend/requirements.txt
+
+  admin:
+    name: Admin Tests, Typecheck, Lint & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
+  mobile:
+    name: Flutter Analyze, Tests & Android Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.8"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release
+      - run: flutter build appbundle --release
+
+  compose-validate:
+    name: Docker Compose Config Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate ephemeral .env for config check
+        run: python3 scripts/init_env.py
+      - name: Validate dev compose
+        run: docker compose config --quiet
+      - name: Validate prod compose
+        env:
+          SERVER_NAME: cybershield.example.kh
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet

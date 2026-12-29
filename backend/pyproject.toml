@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 130
+target-version = "py313"
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4"]
+ignore = ["B008", "S101", "S311", "E501"]
+[tool.ruff.lint.per-file-ignores]
+"app/tests/*" = ["S105", "S106", "S608"]
+"app/models/__init__.py" = ["F403"]
+"migrations/*" = ["ALL"]
+[tool.pytest.ini_options]
+testpaths = ["app/tests"]
+addopts = "-q"
