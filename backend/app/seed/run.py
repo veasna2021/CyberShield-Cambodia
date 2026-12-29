@@ -65,5 +65,5 @@ def run(db: Session) -> None:
                for a, b, c, d, e, f, g in SOURCES if a not in have)
 
     have = set(db.scalars(select(AIProvider.slug)))
-    db.add_all(AIProvider(slug=s, priority=(i + 1) * 10) for i, s in enumerate(("anthropic", "gemini", "openai", "ollama"))
+    db.add_all(AIProvider(slug=s, priority=(i + 1) * 10) for i, s in enumerate(("anthropic", "gemini", "openai", "groq", "ollama"))
                if s not in have)

@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     mail_from: str = "no-reply@localhost"
 
     # AI providers: keys stay on the server
-    ai_provider: Literal["none", "anthropic", "gemini", "openai", "ollama", "mock"] = "none"
+    ai_provider: Literal["none", "anthropic", "gemini", "openai", "groq", "ollama", "mock"] = "none"
     ai_timeout_seconds: float = 30.0
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-opus-5-6"
@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     gemini_model: str = ""
     openai_api_key: str = ""
     openai_model: str = ""
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
     ollama_url: str = ""
     ollama_model: str = ""
 

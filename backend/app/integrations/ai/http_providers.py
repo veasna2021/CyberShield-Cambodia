@@ -82,6 +82,35 @@ class OpenAIProvider(_HttpProvider):
             raise AIError("invalid_output") from e
 
 
+class GroqProvider(_HttpProvider):
+    """Groq Cloud OpenAI-compatible inference API (e.g. llama-3.3-70b-versatile)."""
+    slug = "groq"
+
+    def _complete(self, system, turns, schema):
+        sys_prompt = system
+        body: dict = {
+            "model": self.model,
+            "temperature": 0.2,
+            "messages": [{"role": "system", "content": sys_prompt}, *[t.model_dump() for t in turns]],
+        }
+        if schema:
+            sys_prompt = (
+                f"{system}\nReturn ONLY valid JSON matching this exact JSON Schema (no extra keys, no markdown): "
+                f"{json.dumps(schema, separators=(',', ':'))}"
+            )
+            body["messages"][0]["content"] = sys_prompt
+            body["response_format"] = {"type": "json_object"}
+        data = self._post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            body,
+            {"Authorization": f"Bearer {self.key}"},
+        )
+        try:
+            return data["choices"][0]["message"]["content"] or ""
+        except (KeyError, IndexError) as e:
+            raise AIError("invalid_output") from e
+
+
 class OllamaProvider(_HttpProvider):
     """Runs on infrastructure the operator controls, so a private address is expected here."""
     slug = "ollama"
