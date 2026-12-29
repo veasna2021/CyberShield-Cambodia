@@ -23,8 +23,8 @@ def hit(bucket: str, key: str, limit: int, window: int, fail_closed: bool = Fals
         pipe.incr(name)
         pipe.expire(name, window)
         count = pipe.execute()[0]
-    except redis.RedisError:
-        log.error("rate limiter unavailable for bucket %s", bucket)
+    except redis.RedisError as e:
+        log.error("rate limiter unavailable for bucket %s: %s", bucket, type(e).__name__)
         if fail_closed:
             raise ApiError(503, "temporarily_unavailable", "Please try again shortly") from None
         return
