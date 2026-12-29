@@ -18,7 +18,7 @@ from ...models import FileAnalysis, ScanRequest, User, UserConsent
 from ...schemas import Envelope, HashScanIn, MessageScanIn, QrScanIn, ScanOut, UrlScanIn
 from ...security.crypto import keyed_hash
 from ...security.ratelimit import client_ip, hit, limit
-from ...services import scans, url_analysis
+from ...services import file_inspect, scans, url_analysis
 from ...services.file_inspect import detect_type
 from ..deps import CurrentUser, Db, MaybeUser, Paging, ok
 from ..uploads import clean_filename, read_limited
@@ -122,17 +122,27 @@ def scan_file(request: Request, db: Db, user: MaybeUser, file: Annotated[UploadF
     if not consent:
         raise ApiError(422, "consent_required", "Please agree to upload the file")
     _throttle(request, user, "scan-file", 10, 40)
-    try:
-        from ...workers.isolated import analyze_file
-        from ...workers.tasks import fail_file_scan, finish_file_scan
-    except ImportError as e:
-        raise ApiError(503, "scanner_unavailable", "Full file upload scanning requires a worker server. Use Hash-Only Check (VirusTotal) instead.") from e
     s = get_settings()
     data, sha = read_limited(file, s.max_upload_bytes)
     name = clean_filename(file.filename)
     req, token = scans.new_request(db, "file", user, sha)
     db.add(UserConsent(user_id=user.id if user else None, kind="file_upload", version=CONSENT_VERSION, granted=True,
                        reference=str(req.id)))
+    try:
+        from ...workers.isolated import analyze_file
+        from ...workers.tasks import fail_file_scan, finish_file_scan
+    except ImportError:
+        # Serverless mode (no Celery/ClamAV worker): run pure-Python static inspection + VirusTotal hash lookup.
+        static = file_inspect.inspect(name, data)
+        static["antivirus"] = {"status": "unavailable", "signature": None}
+        static["yara"] = []
+        row = FileAnalysis(request_id=req.id, sha256=sha, size=len(data), detected_type=static["detected_type"],
+                           av_status="unavailable", yara_matches=[], metadata_json=static["metadata"])
+        db.add(row)
+        db.commit()
+        scans.save_result(db, req, scans.build_file_result(db, name, len(data), sha, static))
+        db.commit()
+        return ok(scans.view(req, token))
     row = FileAnalysis(request_id=req.id, sha256=sha, size=len(data), object_key=storage.put(s.bucket_quarantine, data))
     db.add(row)
     db.commit()

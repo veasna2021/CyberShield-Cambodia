@@ -22,6 +22,7 @@ class _AcademyScreenState extends ConsumerState<AcademyScreen>
   final List<Map<String, String>> _messages = [];
   final _chatCtrl = TextEditingController();
   bool _chatBusy = false;
+  bool? _externalAiConsent;
 
   @override
   void initState() {
@@ -63,60 +64,130 @@ class _AcademyScreenState extends ConsumerState<AcademyScreen>
     return map?.toString() ?? '';
   }
 
+  TextSpan _formatChatText(String raw, {required bool isUser}) {
+    final baseStyle = TextStyle(
+      color: isUser ? Colors.white : null,
+      height: 1.4,
+    );
+    final boldStyle = baseStyle.copyWith(fontWeight: FontWeight.bold);
+    final cleaned = raw.replaceAll(RegExp(r'^#{1,3}\s+', multiLine: true), '');
+    final spans = <TextSpan>[];
+    final pattern = RegExp(r'\*\*(.+?)\*\*');
+    var last = 0;
+    for (final match in pattern.allMatches(cleaned)) {
+      if (match.start > last) {
+        spans.add(TextSpan(text: cleaned.substring(last, match.start)));
+      }
+      spans.add(TextSpan(text: match.group(1), style: boldStyle));
+      last = match.end;
+    }
+    if (last < cleaned.length) {
+      spans.add(TextSpan(text: cleaned.substring(last)));
+    }
+    return TextSpan(style: baseStyle, children: spans);
+  }
+
   Future<void> _sendChat([String? preset]) async {
+    if (_chatBusy) return;
     final text = (preset ?? _chatCtrl.text).trim();
     if (text.isEmpty) return;
     final s = ref.read(stringsProvider);
     final locale = ref.read(localeProvider);
     final api = ref.read(apiClientProvider);
 
-    var allowExternalAi = false;
-    try {
-      final opts = await api.getScanOptions();
-      if (opts['ai_available'] == true && opts['ai_external'] == true) {
-        if (!mounted) return;
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(s.consentTitle),
-            content: Text(s.externalAiConsentBody),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(s.decline),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(s.allow),
-              ),
-            ],
-          ),
-        );
-        allowExternalAi = ok == true;
-      }
-    } catch (_) {}
+    setState(() => _chatBusy = true);
 
+    var allowExternalAi = _externalAiConsent == true;
+    if (_externalAiConsent == null) {
+      try {
+        final opts = await api.getScanOptions();
+        if (opts['ai_available'] == true && opts['ai_external'] == true) {
+          if (!mounted) return;
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(s.consentTitle),
+              content: Text(s.externalAiConsentBody),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: Text(s.decline),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: Text(s.allow),
+                ),
+              ],
+            ),
+          );
+          if (!mounted) return;
+          if (ok == null) {
+            // Dialog dismissed without choosing
+            setState(() => _chatBusy = false);
+            return;
+          }
+          _externalAiConsent = ok;
+          allowExternalAi = ok;
+        }
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
     setState(() {
       _messages.add({'role': 'user', 'content': text});
       _chatCtrl.clear();
-      _chatBusy = true;
     });
 
     try {
+      // Build strictly alternating user -> assistant -> ... -> user turns (<= 4000 chars each),
+      // excluding local error bubbles so a failed request never poisons future turns.
+      final validTurns = <Map<String, String>>[];
+      for (final m in _messages) {
+        if (m['error'] == 'true') continue;
+        final role = m['role'] ?? 'user';
+        final content = (m['content'] ?? '').trim();
+        if (content.isEmpty) continue;
+        final clipped =
+            content.length > 3800 ? content.substring(0, 3800) : content;
+        if (validTurns.isEmpty && role != 'user') continue;
+        if (validTurns.isNotEmpty && validTurns.last['role'] == role) {
+          validTurns[validTurns.length - 1] = {
+            'role': role,
+            'content': clipped,
+          };
+        } else {
+          validTurns.add({'role': role, 'content': clipped});
+        }
+      }
+      var history = validTurns.length > 19
+          ? validTurns.sublist(validTurns.length - 19)
+          : validTurns;
+      if (history.isNotEmpty && history.first['role'] != 'user') {
+        history = history.sublist(1);
+      }
+
       final reply = await api.chatAssistant(
-        messages: _messages.length > 20
-            ? _messages.sublist(_messages.length - 20)
-            : _messages,
+        messages: history,
         locale: locale,
         allowExternalAi: allowExternalAi,
       );
       if (mounted) {
+        final answer = (reply['answer'] as String?) ??
+            (reply['reply'] as String?) ??
+            (reply['message'] as String?) ??
+            '';
+        final notice = (reply['notice'] as String?) ?? '';
+        final srcList = (reply['sources'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => e['title']?.toString() ?? '')
+            .where((t) => t.isNotEmpty)
+            .toList();
         setState(() {
           _messages.add({
             'role': 'assistant',
-            'content': (reply['reply'] as String?) ??
-                (reply['message'] as String?) ??
-                reply.toString(),
+            'content': answer.trim(),
+            if (notice.isNotEmpty) 'notice': notice,
+            if (srcList.isNotEmpty) 'sources': srcList.join(' • '),
           });
         });
       }
@@ -125,6 +196,7 @@ class _AcademyScreenState extends ConsumerState<AcademyScreen>
         setState(() {
           _messages.add({
             'role': 'assistant',
+            'error': 'true',
             'content': s.t(
               'មិនអាចភ្ជាប់ជំនួយការបានទេឥឡូវនេះ៖ $e',
               'Assistant unavailable right now: $e',
@@ -338,10 +410,52 @@ class _AcademyScreenState extends ConsumerState<AcademyScreen>
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.all(14),
-                          itemCount: _messages.length,
+                          itemCount: _messages.length + (_chatBusy ? 1 : 0),
                           itemBuilder: (ctx, i) {
+                            if (_chatBusy && i == _messages.length) {
+                              return Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.14),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppTheme.cyanGlow,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        s.t('កំពុងគិត...', 'Thinking...'),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }
                             final m = _messages[i];
                             final isUser = m['role'] == 'user';
+                            final notice = m['notice'];
+                            final sources = m['sources'];
                             return Align(
                               alignment: isUser
                                   ? Alignment.centerRight
@@ -350,7 +464,7 @@ class _AcademyScreenState extends ConsumerState<AcademyScreen>
                                 margin: const EdgeInsets.only(bottom: 10),
                                 padding: const EdgeInsets.all(13),
                                 constraints:
-                                    const BoxConstraints(maxWidth: 310),
+                                    const BoxConstraints(maxWidth: 320),
                                 decoration: BoxDecoration(
                                   gradient: isUser
                                       ? const LinearGradient(
@@ -371,11 +485,40 @@ class _AcademyScreenState extends ConsumerState<AcademyScreen>
                                         : Colors.white.withValues(alpha: 0.14),
                                   ),
                                 ),
-                                child: Text(
-                                  m['content'] ?? '',
-                                  style: TextStyle(
-                                    color: isUser ? Colors.white : null,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text.rich(
+                                      _formatChatText(
+                                        m['content'] ?? '',
+                                        isUser: isUser,
+                                      ),
+                                    ),
+                                    if (!isUser &&
+                                        sources != null &&
+                                        sources.isNotEmpty) ...[
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        '${s.t('ប្រភព៖', 'Sources:')} $sources',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppTheme.cyanGlow,
+                                        ),
+                                      ),
+                                    ],
+                                    if (!isUser &&
+                                        notice != null &&
+                                        notice.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        notice,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(fontSize: 11),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
                             );

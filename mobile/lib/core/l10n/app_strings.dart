@@ -61,7 +61,7 @@ class AppStrings {
   String get hashOnlyCheck =>
       t('ពិនិត្យស្នាមម្រាមដៃ SHA-256 (ឯកសារមិនផ្ញើឡើង)', 'Hash-Only Check (File Stays on Phone)');
   String get fullFileScan =>
-      t('ស្កេនឯកសារពេញលេញ (ClamAV + YARA)', 'Full Server Scan (ClamAV + YARA)');
+      t('ស្កេនឯកសារពេញលេញ (Full Scan)', 'Full Scan');
 
   // Consent
   String get consentTitle => t('ការយល់ព្រមរបស់អ្នកប្រើប្រាស់', 'User Consent Required');
@@ -74,8 +74,8 @@ class AppStrings {
         'The screenshot is uploaded to an isolated worker for text extraction and deleted immediately. You will review the text before analysis.',
       );
   String get fileUploadConsentBody => t(
-        'ឯកសារនឹងត្រូវបានផ្ញើទៅម៉ាស៊ីនស្កេនដាច់ដោយឡែក (ClamAV + YARA) ហើយលុបចោលក្រោយស្កេន។ តើអ្នកយល់ព្រមទេ?',
-        'This file will be uploaded to an isolated scanner (ClamAV + YARA) and deleted after analysis. Do you consent?',
+        'ឯកសារនឹងត្រូវបានផ្ញើទៅម៉ាស៊ីនស្កេនសុវត្ថិភាព (ពិនិត្យប្រភេទពិត សិទ្ធិ APK និង VirusTotal) ហើយលុបចោលភ្លាមក្រោយស្កេន។ តើអ្នកយល់ព្រមទេ?',
+        'This file will be uploaded for full security inspection (file-type disguise, APK/PDF/macro analysis, and antivirus checks) and deleted after analysis. Do you consent?',
       );
   String get allow => t('យល់ព្រម', 'Allow');
   String get decline => t('មិនយល់ព្រម', 'Decline');
