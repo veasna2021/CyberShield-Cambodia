@@ -5,15 +5,5 @@
       "maxDuration": 30,
       "includeFiles": "{backend/app/**,shared/**}"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/api/v1/(.*)",
-      "destination": "/api/index.py"
-    },
-    {
-      "source": "/health/(.*)",
-      "destination": "/api/index.py"
-    }
-  ]
+  }
 }

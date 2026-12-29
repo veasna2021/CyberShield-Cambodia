@@ -28,10 +28,11 @@ LATENCY = Histogram("http_request_seconds", "Latency", ["route"])
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    try:
-        storage.ensure_buckets()
-    except Exception as e:
-        log.error("storage not ready: %s", type(e).__name__)
+    if s.s3_access_key:
+        try:
+            storage.ensure_buckets()
+        except Exception as e:
+            log.error("storage not ready: %s", type(e).__name__)
     yield
 
 
@@ -60,6 +61,11 @@ async def context(request: Request, call_next):
 
 for r in (auth.router, scans.router, reports.router, public.router, organizations.router, admin.router):
     app.include_router(r, prefix="/api/v1")
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return {"service": "CyberShield KH API", "version": s.app_version, "status": "ok"}
 
 
 @app.get("/health/live", include_in_schema=False)
