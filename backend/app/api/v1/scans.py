@@ -137,7 +137,7 @@ def scan_file(request: Request, db: Db, user: MaybeUser, file: Annotated[UploadF
         static["antivirus"] = {"status": "unavailable", "signature": None}
         static["yara"] = []
         row = FileAnalysis(request_id=req.id, sha256=sha, size=len(data), detected_type=static["detected_type"],
-                           av_status="unavailable", yara_matches=[], metadata_json=static["metadata"])
+                           antivirus_status="unavailable", yara_matches=[])
         db.add(row)
         db.commit()
         scans.save_result(db, req, scans.build_file_result(db, name, len(data), sha, static))
