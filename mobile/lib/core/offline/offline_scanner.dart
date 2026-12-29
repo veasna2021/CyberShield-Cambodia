@@ -189,20 +189,71 @@ class OfflineScanner {
     return sha256.convert(bytes).toString();
   }
 
+  String _detectMagicType(List<int> bytes) {
+    if (bytes.length >= 2 && bytes[0] == 0x4D && bytes[1] == 0x5A) return 'pe';
+    if (bytes.length >= 4 &&
+        bytes[0] == 0x7F &&
+        bytes[1] == 0x45 &&
+        bytes[2] == 0x4C &&
+        bytes[3] == 0x46) {
+      return 'elf';
+    }
+    if (bytes.length >= 4 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return 'png';
+    }
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF) {
+      return 'jpeg';
+    }
+    if (bytes.length >= 5 &&
+        bytes[0] == 0x25 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x44 &&
+        bytes[3] == 0x46 &&
+        bytes[4] == 0x2D) {
+      return 'pdf';
+    }
+    if (bytes.length >= 4 && bytes[0] == 0x50 && bytes[1] == 0x4B) return 'zip';
+    return 'unknown';
+  }
+
   Map<String, dynamic> analyzeFileOffline(String filename, List<int> bytes) {
     final hash = computeSha256(bytes);
     final lower = filename.toLowerCase();
     final findings = <Map<String, dynamic>>[];
 
     final parts = lower.split('.');
+    final ext = parts.length >= 2 ? parts.last : '';
+    final detected = _detectMagicType(bytes);
+
     if (parts.length >= 3 &&
-        const {'apk', 'xapk', ..._execExts}.contains(parts.last)) {
+        const {'apk', 'xapk', ..._execExts}.contains(ext)) {
       findings.add(knowledge.finding('file_double_extension', evidence: filename));
+    }
+    if ((detected == 'pe' || detected == 'elf') &&
+        ext.isNotEmpty &&
+        !const {'exe', 'dll', 'msi', 'com', 'scr', 'bin', 'so'}.contains(ext)) {
+      findings.add(
+        knowledge.finding('file_type_mismatch', evidence: '.$ext -> $detected'),
+      );
     }
     if (lower.endsWith('.apk') || lower.endsWith('.xapk')) {
       findings.add(knowledge.finding('file_apk', evidence: filename));
-    } else if (parts.length >= 2 && _execExts.contains(parts.last)) {
-      findings.add(knowledge.finding('file_executable', evidence: parts.last));
+    } else if ((ext.isNotEmpty && _execExts.contains(ext)) ||
+        detected == 'pe' ||
+        detected == 'elf') {
+      findings.add(
+        knowledge.finding(
+          'file_executable',
+          evidence: ext.isNotEmpty ? ext : detected,
+        ),
+      );
     }
 
     final int? score = findings.isNotEmpty

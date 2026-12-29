@@ -1,6 +1,8 @@
+import base64
 import uuid
 from typing import Annotated
 
+import httpx
 from fastapi import APIRouter, Depends, File, Form, Header, Request, UploadFile
 from sqlalchemy import delete, select
 
@@ -17,6 +19,7 @@ from ...integrations.ai.registry import active_provider
 from ...models import FileAnalysis, ScanRequest, User, UserConsent
 from ...schemas import Envelope, HashScanIn, MessageScanIn, QrScanIn, ScanOut, UrlScanIn
 from ...security.crypto import keyed_hash
+from ...security.netguard import safe_client
 from ...security.ratelimit import client_ip, hit, limit
 from ...services import file_inspect, scans, url_analysis
 from ...services.file_inspect import detect_type
@@ -54,6 +57,47 @@ def scan_message(body: MessageScanIn, request: Request, db: Db, user: MaybeUser)
     return ok(scans.view(req, token))
 
 
+def _ocr_via_groq(data: bytes, img_kind: str) -> str:
+    s = get_settings()
+    if not s.groq_api_key:
+        raise ApiError(503, "ocr_unavailable", "Text reading is not available in serverless mode. Please paste the message.")
+    mime = {"png": "image/png", "jpeg": "image/jpeg", "webp": "image/webp"}[img_kind]
+    data_url = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+    body = {
+        "model": s.groq_vision_model,
+        "temperature": 0.0,
+        "max_tokens": 2048,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": (
+                            "Extract and transcribe all visible text from this screenshot accurately "
+                            "(preserving Khmer and English text, URLs, and phone numbers). "
+                            "Return ONLY the raw extracted text with no commentary or markdown."
+                        ),
+                    },
+                    {"type": "image_url", "image_url": {"url": data_url}},
+                ],
+            }
+        ],
+    }
+    try:
+        with safe_client(25.0) as client:
+            r = client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                json=body,
+                headers={"Authorization": f"Bearer {s.groq_api_key}"},
+            )
+            r.raise_for_status()
+            payload = r.json()
+        return (payload["choices"][0]["message"]["content"] or "").strip()[:10000]
+    except (httpx.HTTPError, KeyError, IndexError, ValueError) as e:
+        raise ApiError(503, "ocr_unavailable", "Text reading is not available now. Please type the message.") from e
+
+
 @router.post("/message/ocr", dependencies=[Depends(limit("ocr", 6))])
 def ocr(request: Request, user: MaybeUser, image: Annotated[UploadFile, File()], consent: Annotated[bool, Form()]):
     """Reads text from a screenshot. The user reviews it before analysis, and the image is deleted at once."""
@@ -61,12 +105,16 @@ def ocr(request: Request, user: MaybeUser, image: Annotated[UploadFile, File()],
         raise ApiError(422, "consent_required", "Please agree to upload the image")
     _throttle(request, user, "ocr", 20, 60)
     data, _ = read_limited(image, get_settings().max_image_bytes)
-    if detect_type(data) not in ("png", "jpeg", "webp"):
+    img_kind = detect_type(data)
+    if img_kind not in ("png", "jpeg", "webp"):
         raise ApiError(415, "unsupported_file", "Use a PNG, JPEG or WebP image")
     try:
         from ...workers.isolated import ocr as task
-    except ImportError as e:
-        raise ApiError(503, "ocr_unavailable", "Text reading is not available in serverless mode. Please paste the message.") from e
+    except ImportError:
+        text = _ocr_via_groq(data, img_kind)
+        if not text:
+            raise ApiError(422, "unreadable_image", "We could not read this image") from None
+        return ok({"text": text})
     key = storage.put(get_settings().bucket_quarantine, data)
     try:
         text = task.apply_async((key,), expires=60).get(timeout=70)["text"]

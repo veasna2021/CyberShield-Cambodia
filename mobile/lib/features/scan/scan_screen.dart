@@ -513,8 +513,62 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     }
   }
 
+  Future<void> _runHybridLargeFileScan() async {
+    final api = ref.read(apiClientProvider);
+    final offline = await ref.read(offlineScannerProvider.future);
+    final local = offline.analyzeFileOffline(_fileName!, _fileBytes!);
+
+    Map<String, dynamic> remote;
+    try {
+      remote = await api.scanHash(
+        sha256: _fileSha256!,
+        filename: _fileName!,
+        size: _fileBytes!.length,
+      );
+    } catch (_) {
+      await _saveAndShow(local);
+      return;
+    }
+
+    final remoteFindings =
+        (remote['findings'] as List? ?? []).cast<Map<String, dynamic>>();
+    final localFindings =
+        (local['findings'] as List? ?? []).cast<Map<String, dynamic>>();
+    final seenCodes = remoteFindings.map((f) => f['code']).toSet();
+    final mergedFindings = [
+      ...remoteFindings,
+      for (final f in localFindings)
+        if (!seenCodes.contains(f['code'])) f,
+    ];
+
+    final remoteScore = remote['risk_score'] as int?;
+    final localScore = local['risk_score'] as int?;
+    final bestLocal = (localScore ?? -1) > (remoteScore ?? -1);
+    final mergedScore = bestLocal ? localScore : remoteScore;
+    final base = bestLocal ? local : remote;
+
+    final remoteSources =
+        (remote['sources'] as List? ?? []).cast<Map<String, dynamic>>();
+    final merged = <String, dynamic>{
+      ...base,
+      'id': remote['id'] ?? base['id'],
+      'offline': false,
+      'risk_score': mergedScore,
+      'findings': mergedFindings,
+      'sources': [
+        ...remoteSources,
+        {
+          'name': 'On-device static file inspection',
+          'status': localFindings.isEmpty ? 'clean' : 'match',
+          'detail': '',
+        },
+      ],
+    };
+    await _saveAndShow(merged);
+  }
+
   Future<void> _scanFileUpload() async {
-    if (_fileName == null || _fileBytes == null) return;
+    if (_fileName == null || _fileBytes == null || _fileSha256 == null) return;
     final s = ref.read(stringsProvider);
     final ok = await _askConsent(s.consentTitle, s.fileUploadConsentBody);
     if (!ok) return;
@@ -525,6 +579,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           s.t('កំពុងផ្ញើ និងស្កេនឯកសារ...', 'Uploading & scanning file...');
     });
     try {
+      // Serverless hosts (e.g. Vercel) reject uploads > 4.5 MB with HTTP 413.
+      // For larger files, combine on-device static inspection with live VirusTotal SHA-256 lookup.
+      if (_fileBytes!.length > 4 * 1024 * 1024) {
+        await _runHybridLargeFileScan();
+        return;
+      }
+
       final api = ref.read(apiClientProvider);
       final accepted = await api.scanFileUpload(
         bytes: _fileBytes!,
@@ -541,7 +602,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       }
       await _saveAndShow(latest);
     } on ApiException catch (e) {
-      if (e.code == 'network_unavailable') {
+      if (e.statusCode == 413 ||
+          e.message.toLowerCase().contains('too large')) {
+        await _runHybridLargeFileScan();
+      } else if (e.code == 'network_unavailable') {
         final offline = await ref.read(offlineScannerProvider.future);
         await _saveAndShow(offline.analyzeFileOffline(_fileName!, _fileBytes!));
       } else if (mounted) {
